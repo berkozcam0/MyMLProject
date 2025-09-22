@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sigorta Maliyet Tahmini</title>
+    <style>
+        :root {
+            --bg:#0f1221;
+            --card:#161a2f;
+            --muted:#8f95b2;
+            --text:#e8eaf6;
+            --primary:#6c82ff;
+            --primary-600:#5870ff;
+            --success:#22c55e;
+            --danger:#ef4444;
+            --border:#242947;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: radial-gradient(1200px 800px at 20% 10%, #121636 0%, var(--bg) 40%),
+                        radial-gradient(1000px 700px at 80% 0%, #101433 0%, var(--bg) 45%),
+                        linear-gradient(180deg, #0d1026, var(--bg));
+            color: var(--text);
+            font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+        }
+        .card {
+            width: 100%;
+            max-width: 860px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.0)) padding-box,
+                        linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04)) border-box;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+            backdrop-filter: blur(6px);
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        h1 {
+            margin: 0;
+            font-size: 24px;
+            letter-spacing: 0.3px;
+        }
+        .sub {
+            margin: 6px 0 0 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0,1fr));
+            gap: 16px;
+        }
+        @media (max-width: 720px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+        label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+        input, select {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        input::placeholder { color: #7d83a6; }
+        input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(108,130,255,0.2); }
+        .actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 10px; }
+        .btn {
+            background: var(--primary);
+            color: #0b102b;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform .05s ease, background .2s ease;
+        }
+        .btn:active { transform: translateY(1px); }
+        .btn:disabled { opacity: .6; cursor: not-allowed; }
+        .btn:hover { background: var(--primary-600); }
+        .result {
+            margin-top: 18px;
+            padding: 16px;
+            border-radius: 12px;
+            background: rgba(34, 197, 94, 0.12);
+            border: 1px solid rgba(34,197,94,.35);
+            display: none;
+        }
+        .error {
+            margin-top: 18px;
+            padding: 14px;
+            border-radius: 12px;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239,68,68,.35);
+            color: #fecaca;
+            display: none;
+        }
+        .row { display: contents; }
+        .field { display: flex; flex-direction: column; }
+        .footer-note { color: var(--muted); font-size: 12px; text-align: right; margin-top: 8px; }
+        .spinner {
+            width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.35); border-top-color: #0b102b; border-radius: 50%; display: inline-block; animation: spin 1s linear infinite; margin-right: 8px; vertical-align: -3px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <main class="card">
+        <div class="header">
+            <div>
+                <h1>Sigorta Maliyet Tahmini</h1>
+            </div>
+        </div>
+
+        <form id="predictionForm">
+            <div class="grid">
+                <div class="field">
+                    <label for="age">Yaş</label>
+                    <input id="age" type="number" min="0" max="120" placeholder="Örn. 35" required>
+                </div>
+                <div class="field">
+                    <label for="sex">Cinsiyet</label>
+                    <select id="sex" required>
+                        <option value="male">Erkek</option>
+                        <option value="female">Kadın</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="bmi">BMI</label>
+                    <input id="bmi" type="number" step="0.1" min="10" max="80" placeholder="Örn. 27.5" required>
+                </div>
+                <div class="field">
+                    <label for="children">Çocuk Sayısı</label>
+                    <input id="children" type="number" min="0" max="10" placeholder="Örn. 2" required>
+                </div>
+                <div class="field">
+                    <label for="smoker">Sigara</label>
+                    <select id="smoker" required>
+                        <option value="yes">Evet</option>
+                        <option value="no">Hayır</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="region">Bölge</label>
+                    <select id="region" required>
+                        <option value="northeast">Northeast</option>
+                        <option value="northwest">Northwest</option>
+                        <option value="southeast">Southeast</option>
+                        <option value="southwest">Southwest</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button id="submitBtn" type="submit" class="btn">Tahmin Et</button>
+            </div>
+        </form>
+
+        <div id="errorBox" class="error"></div>
+        <div id="result" class="result">
+            <strong>Tahmini Maliyet:</strong>
+            <div id="predictedPrice" style="font-size:22px; margin-top:6px;">—</div>
+        </div>
+    </main>
+
+    <script>
+        const form = document.getElementById('predictionForm');
+        const resultBox = document.getElementById('result');
+        const priceEl = document.getElementById('predictedPrice');
+        const errorBox = document.getElementById('errorBox');
+        const submitBtn = document.getElementById('submitBtn');
+
+        function setLoading(isLoading) {
+            if (isLoading) {
+                submitBtn.disabled = true;
+                submitBtn.dataset.original = submitBtn.textContent;
+                submitBtn.innerHTML = '<span class="spinner"></span>Tahmin ediliyor...';
+            } else {
+                submitBtn.disabled = false;
+                submitBtn.textContent = submitBtn.dataset.original || 'Tahmin Et';
+            }
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorBox.style.display = 'none';
+            resultBox.style.display = 'none';
+
+            const formData = {
+                age: parseInt(document.getElementById('age').value),
+                sex: document.getElementById('sex').value,
+                bmi: parseFloat(document.getElementById('bmi').value),
+                children: parseInt(document.getElementById('children').value),
+                smoker: document.getElementById('smoker').value,
+                region: document.getElementById('region').value
+            };
+
+            if (Number.isNaN(formData.age) || Number.isNaN(formData.bmi) || Number.isNaN(formData.children)) {
+                errorBox.textContent = 'Lütfen tüm alanları geçerli değerlerle doldurun.';
+                errorBox.style.display = 'block';
+                return;
+            }
+
+            try {
+                setLoading(true);
+                const res = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+
+                if (!res.ok) {
+                    const text = await res.text();
+                    throw new Error(text || 'İstek başarısız oldu');
+                }
+
+                const data = await res.json();
+                const value = Number(data.predicted_price);
+                priceEl.textContent = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
+                resultBox.style.display = 'block';
+            } catch (err) {
+                errorBox.textContent = err.message || 'Tahmin sırasında bir hata oluştu.';
+                errorBox.style.display = 'block';
+            } finally {
+                setLoading(false);
+            }
+        });
+    </script>
+</body>
+</html>
